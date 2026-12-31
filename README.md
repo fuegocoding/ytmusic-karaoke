@@ -1,4 +1,4 @@
-# YouTube Music Karaoke
+# <img src="karaoke-dj/icons/48.png" width="32" alt=""> YouTube Music Karaoke
 
 Lyrics on the TV, queue on the laptop. Two parts that work together or on their own:
 
@@ -7,29 +7,56 @@ Lyrics on the TV, queue on the laptop. Two parts that work together or on their 
 
 ![Karaoke TV theme](images/preview.png)
 
-*Preview rendered in a mock player with made-up lyrics.*
+![Karaoke DJ window](images/dj.png)
+
+*Previews rendered in a mock player with made-up songs and lyrics.*
 
 ## Install the theme
 
-1. In Better Lyrics (3.2 or newer), open **Themes**, then **Marketplace**
+1. In Better Lyrics (3.0 or newer), open **Themes**, then **Marketplace**
 2. Click **Install from URL** and paste `https://github.com/fuegocoding/ytmusic-karaoke`
 3. Turn off **Karaoke subtitles** in the display settings, or music videos will show the video instead of this theme
 4. Refresh YouTube Music, open the Lyrics tab and press **F**
 
-To change sizes, look for the `>>>` comments in `style.rics`.
+To change the lyrics or cover size, look for the `>>>` comments in `style.rics`. Better Lyrics 3.0 uses the section at the bottom of the file, 3.2 uses the `@lyrics` block at the top.
 
 ## Install Karaoke DJ
 
 Chromium browsers can't install an unpacked extension from a URL.
 
-1. [Download this repo as a ZIP](https://github.com/fuegocoding/ytmusic-karaoke/archive/refs/heads/main.zip) and unzip it
+1. [Download this repo as a ZIP](https://github.com/fuegocoding/ytmusic-karaoke/archive/refs/heads/main.zip) and unzip it somewhere you'll keep it
 2. Open `brave://extensions` or `chrome://extensions` and turn on **Developer mode**
 3. Click **Load unpacked** and pick the `karaoke-dj` folder
 4. Refresh YouTube Music, then click the extension's icon to open the DJ window
 
-It can search, play next, add to queue, reorder, remove, skip, seek and change the volume. It only has access to `music.youtube.com`.
+To update, replace the folder with the new one and click the reload arrow on the extension's card.
 
-It relies on YouTube Music's internal page code, so a site update can break it. Not affiliated with YouTube or Google.
+## Using Karaoke DJ
+
+- **Search** and add songs to the end of the queue or play them next, with a warning if a song is already queued
+- **Singers**: click **+ Singer** on a song to note who's up. Names stay on your computer
+- **Queue**: drag songs to reorder, play now, move to next or remove
+- **Time left**: how many songs are waiting and how long they'll take
+
+| Key | Action |
+| --- | --- |
+| Space | Play or pause |
+| N / P | Next / previous |
+| M | Mute |
+| / | Search |
+
+## Requests and privacy
+
+- It only has access to `music.youtube.com`, and works through the tab you already have open
+- It asks YouTube Music for data only when you search or add a song. Repeated searches come from memory
+- Covers are small versions, loaded only when they're on screen
+- There is no tracking
+
+It relies on YouTube Music's internal page code, which isn't an official API. A site update can break it, and nobody can promise how YouTube treats unofficial tools. Not affiliated with YouTube or Google.
+
+## Lyrics caching
+
+Better Lyrics already preloads the next song and keeps lyrics for 7 days, so a song sung this week loads instantly. Karaoke DJ can't download a whole playlist's lyrics: that cache is private to Better Lyrics, and its lyrics server isn't open to bulk downloads.
 
 ## Credits
 

@@ -1,10 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Karaoke DJ for YouTube Music",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Control the YouTube Music tab from a separate window while the lyrics stay on the TV.",
+  "minimum_chrome_version": "116",
   "permissions": ["scripting"],
   "host_permissions": ["https://music.youtube.com/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Open DJ window" }
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "Open DJ window",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  }
 }

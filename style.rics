@@ -1,6 +1,8 @@
 /* Karaoke TV
    Based on Even Better Lyrics Plus by boidushya and noah.
-   Fullscreen: no album art, big centered lyrics, song info in the corner.
+   Fullscreen: big centered lyrics, small cover and song info in the corner.
+   Better Lyrics 3.2+ reads the @lyrics block; 3.0 and 3.1 ignore it and use
+   the "Better Lyrics 3.0" section at the bottom instead.
    Tweak the numbers marked with >>> to taste. */
 
 @font-face {
@@ -75,7 +77,8 @@
 }
 
 @media (min-width: 936px) {
-  ytmusic-player-page#player-page[player-fullscreened]:not([blyrics-dfs], [blyrics-karaoke]) {
+  /* Keep commas out of :not() here: the theme compiler splits nested selectors on them. */
+  ytmusic-player-page#player-page[player-fullscreened]:not([blyrics-dfs]):not([blyrics-karaoke]) {
     position: fixed !important;
     inset: 0 !important;
     width: 100vw !important;
@@ -121,7 +124,7 @@
       pointer-events: none;
     }
 
-    /* Album art and video: hidden, but the music keeps playing */
+    /* Big album art and video: hidden, but the music keeps playing */
     & #player#player,
     & .av.ytmusic-player-page {
       position: absolute !important;
@@ -144,7 +147,45 @@
     & .blyrics-fs-info-actions {
       display: none !important;
     }
+
+    /* Small cover to the left of the song name */
+    & .blyrics-fs-info-row { gap: 1vw; }
+    & .blyrics-fs-info-row::before {
+      content: "";
+      flex: none;
+      width: 4.5vw; /* >>> cover size; for no cover, set display: none */
+      aspect-ratio: 1;
+      border-radius: 0.4vw;
+      background: var(--blyrics-background-img) center / cover no-repeat;
+    }
     & #blyrics-title#blyrics-title { font-size: 1.7vw; } /* >>> song title size */
     & #blyrics-artist#blyrics-artist { font-size: 1.2vw; opacity: 0.8; }
+
+    /* ---- Better Lyrics 3.0: same look, written for its older lyrics markup ---- */
+    & .blyrics-container:has(.blyrics--line) {
+      --blyrics-font-size: clamp(4rem, 6vw, 20rem); /* >>> lyrics size: change 6vw */
+      --blyrics-translated-font-size: clamp(2rem, 2.6vw, 9rem);
+      --blyrics-font-weight: 700;
+      --blyrics-line-height: 1.15;
+      --blyrics-padding: 0.25em;
+      --blyrics-scale: 1;
+      --blyrics-active-scale: 1;
+      --blyrics-inactive-opacity: 0.35;
+      --blyrics-target-scroll-pos-ratio: 0.42; /* >>> 0 = top, 1 = bottom */
+      --blyrics-animate-word-wobble: 0;
+      --blyrics-animate-highlight-glow: 0;
+    }
+    & .blyrics-container > .blyrics--line.blyrics--line {
+      text-align: center;
+      text-wrap: balance;
+      transform-origin: center center !important;
+    }
+    & .blyrics--line .blyrics--romanized.blyrics--romanized { margin-inline: auto; }
+    & .blyrics-container > .blyrics-credits { display: none; }
+
+    /* Fade lines out at the top, and before they reach the song info */
+    & #side-panel#side-panel:has(.blyrics--line) {
+      mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 72%, transparent 88%);
+    }
   }
 }

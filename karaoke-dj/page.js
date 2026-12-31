@@ -10,6 +10,11 @@ async function ytm(cmd, arg) {
   const text = (t) => (t?.runs || []).map((r) => r.text).join("");
   const unwrap = (it) => it.playlistPanelVideoRenderer ||
     it.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer;
+  // Smallest cover that still looks sharp in a 48px row.
+  const cover = (t) => {
+    const list = t?.thumbnails || [];
+    return (list.find((x) => x.width >= 60) || list.at(-1))?.url || "";
+  };
   const items = () => store.getState().queue.items;
   const current = () => items().findIndex((it) => unwrap(it)?.selected);
 
@@ -24,7 +29,10 @@ async function ytm(cmd, arg) {
       volume: player.getVolume?.() ?? 100,
       queue: items().map((it) => {
         const v = unwrap(it);
-        return { id: v?.videoId || "", title: text(v?.title), artist: text(v?.shortBylineText), selected: !!v?.selected };
+        return {
+          id: v?.videoId || "", title: text(v?.title), artist: text(v?.shortBylineText),
+          length: text(v?.lengthText), cover: cover(v?.thumbnail), selected: !!v?.selected,
+        };
       }),
     };
   }
@@ -35,16 +43,16 @@ async function ytm(cmd, arg) {
   if (cmd === "volume") bar?.updateVolume ? bar.updateVolume(arg) : player.setVolume(arg);
 
   // Queue edits check the video id so a stale click can't hit the wrong song.
-  if (cmd === "jump" || cmd === "remove" || cmd === "bump") {
-    const { index, id } = arg;
+  if (["jump", "remove", "bump", "move"].includes(cmd)) {
+    const { index, id, to } = arg;
     if (unwrap(items()[index] || {})?.videoId !== id) return { error: "Queue changed, try again." };
     if (cmd === "jump") queue.dispatch({ type: "SET_INDEX", payload: index });
     if (cmd === "remove") queue.dispatch({ type: "REMOVE_ITEM", payload: index });
     if (cmd === "bump") {
       const cur = current();
-      const to = index > cur ? cur + 1 : cur;
-      queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: index, toIndex: to } });
+      queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: index, toIndex: index > cur ? cur + 1 : cur } });
     }
+    if (cmd === "move") queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: index, toIndex: to } });
   }
 
   if (cmd === "add") {
@@ -80,7 +88,7 @@ async function ytm(cmd, arg) {
       if (id && !seen.has(id)) {
         seen.add(id);
         const col = (i) => text(row.flexColumns?.[i]?.musicResponsiveListItemFlexColumnRenderer?.text);
-        found.push({ id, title: col(0), artist: col(1) });
+        found.push({ id, title: col(0), artist: col(1), cover: cover(row.thumbnail?.musicThumbnailRenderer?.thumbnail) });
       }
       Object.values(node).forEach(walk);
     };

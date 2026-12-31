@@ -1,25 +1,50 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Karaoke DJ</title><link rel="stylesheet" href="dj.css"></head>
+<head>
+  <meta charset="utf-8">
+  <title>Karaoke DJ</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="dj.css">
+</head>
 <body>
   <header>
-    <div id="now"><strong id="title">Waiting for YouTube Music…</strong><span id="artist"></span></div>
-    <div class="controls">
-      <button id="prev">⏮</button><button id="toggle">⏯</button><button id="next">⏭</button>
-    </div>
-    <div class="sliders">
-      <label><span id="time">0:00</span><input id="seek" type="range" min="0" max="1" value="0"></label>
-      <label>🔊<input id="volume" type="range" min="0" max="100" value="100"></label>
-    </div>
-    <p id="msg"></p>
+    <img src="icons/48.png" alt="" width="28" height="28">
+    <h1>Karaoke DJ</h1>
+    <form id="search">
+      <input id="q" type="search" placeholder="Search songs" aria-label="Search songs" autocomplete="off">
+    </form>
   </header>
+
   <main>
     <section>
-      <form id="search"><input id="q" placeholder="Search a song, then Enter" autocomplete="off"></form>
-      <ul id="results"></ul>
+      <h2>Search results</h2>
+      <ul id="results"><li class="empty">Search for a song and press Enter.</li></ul>
     </section>
-    <section><h2>Queue</h2><ul id="queue"></ul></section>
+    <section>
+      <h2>Up next <small id="left"></small></h2>
+      <ul id="queue"><li class="empty">The queue is empty.</li></ul>
+    </section>
   </main>
+
+  <footer>
+    <input id="seek" type="range" min="0" max="1" value="0" aria-label="Position in song">
+    <div class="controls">
+      <button id="prev" title="Previous (P)" aria-label="Previous"></button>
+      <button id="toggle" class="big" title="Play or pause (Space)" aria-label="Play or pause"></button>
+      <button id="next" title="Next (N)" aria-label="Next"></button>
+      <span id="time">0:00 / 0:00</span>
+    </div>
+    <div class="now">
+      <img id="cover" alt="" hidden>
+      <div><strong id="title">Waiting for YouTube Music…</strong><span id="artist"></span></div>
+    </div>
+    <div class="volume">
+      <button id="mute" title="Mute (M)" aria-label="Mute"></button>
+      <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume">
+    </div>
+  </footer>
+  <p id="msg" role="status"></p>
+
   <script src="page.js"></script>
   <script src="dj.js"></script>
 </body>
