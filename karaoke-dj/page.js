@@ -55,12 +55,12 @@ async function ytm(cmd, arg) {
     if (cmd === "move") queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: index, toIndex: to } });
   }
 
+  // arg.id is one song, arg.playlist is a whole playlist. Either way it's a single request.
   if (cmd === "add") {
-    const position = arg.next ? "INSERT_AFTER_CURRENT_VIDEO" : "INSERT_AT_END";
     const res = await app.networkManager.fetch("/music/get_queue", {
       queueContextParams: store.getState().queue.queueContextParams,
-      queueInsertPosition: position,
-      videoIds: [arg.id],
+      queueInsertPosition: arg.next ? "INSERT_AFTER_CURRENT_VIDEO" : "INSERT_AT_END",
+      ...(arg.playlist ? { playlistId: arg.playlist } : { videoIds: [arg.id] }),
     });
     const added = (res?.queueDatas || []).map((d) => d.content).filter(Boolean);
     if (!added.length) return { error: "Couldn't add that one." };
@@ -74,26 +74,59 @@ async function ytm(cmd, arg) {
         shouldAssignIds: true,
       },
     });
+    return { added: added.length };
   }
 
-  if (cmd === "search") {
-    const box = document.querySelector("ytmusic-search-box");
-    const res = await app.networkManager.fetch("/search", { query: arg, suggestStats: box?.getSearchboxStats?.() });
+  // Rows from a search, artist or playlist page: songs have a video id, the rest link to a page.
+  const read = (page) => {
     const found = [];
     const seen = new Set();
     const walk = (node) => {
       if (!node || typeof node !== "object") return;
       const row = node.musicResponsiveListItemRenderer;
       const id = row?.playlistItemData?.videoId;
-      if (id && !seen.has(id)) {
-        seen.add(id);
+      const link = row?.navigationEndpoint?.browseEndpoint?.browseId;
+      if ((id || link) && !seen.has(id || link)) {
+        seen.add(id || link);
         const col = (i) => text(row.flexColumns?.[i]?.musicResponsiveListItemFlexColumnRenderer?.text);
-        found.push({ id, title: col(0), artist: col(1), cover: cover(row.thumbnail?.musicThumbnailRenderer?.thumbnail) });
+        found.push({ id, link, title: col(0), artist: col(1), cover: cover(row.thumbnail?.musicThumbnailRenderer?.thumbnail) });
       }
       Object.values(node).forEach(walk);
     };
-    walk(res);
-    return { results: found.slice(0, 30) };
+    walk(page);
+    return found;
+  };
+
+  if (cmd === "search") {
+    // YouTube Music's own search filters. Playlists: its official ones first, then people's.
+    const filters = {
+      songs: ["EgWKAQIIAWoKEAkQBRAKEAMQBA=="],
+      videos: ["EgWKAQIQAWoKEAkQChAFEAMQBA=="],
+      artists: ["EgWKAQIgAWoKEAkQChAFEAMQBA=="],
+      playlists: ["EgeKAQQoADgBagwQDhAKEAMQBRAJEBU=", "EgeKAQQoAEABagoQAxAEEAoQCRAF"],
+    }[arg.type];
+    const results = [];
+    for (const params of filters) results.push(...read(await app.networkManager.fetch("/search", { query: arg.query, params })));
+    const wantsSong = arg.type === "songs" || arg.type === "videos";
+    return { results: results.filter((x) => (wantsSong ? x.id : !x.id && x.link)) };
+  }
+
+  if (cmd === "open") {
+    let page = await app.networkManager.fetch("/browse", { browseId: arg.link });
+    let list = arg.link;
+    if (arg.type === "artists") {
+      // The artist page shows five songs and links to a playlist with the rest.
+      list = "";
+      const walk = (node) => {
+        if (list || !node || typeof node !== "object") return;
+        const more = node.musicShelfRenderer?.bottomEndpoint?.browseEndpoint?.browseId;
+        if (more?.startsWith("VL")) list = more;
+        else Object.values(node).forEach(walk);
+      };
+      walk(page);
+      if (list) page = await app.networkManager.fetch("/browse", { browseId: list });
+    }
+    return { results: read(page).filter((x) => x.id), playlist: list.replace(/^VL/, "") };
   }
   return { ok: true };
 }

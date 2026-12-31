@@ -9,6 +9,8 @@ const ICONS = {
   muted: "M3 9v6h4l5 5V4L7 9zm18 .4L19.600 8 17.500 10.100 15.400 8 14 9.400 16.100 11.500 14 13.600 15.400 15 17.500 12.900 19.600 15 21 13.600 18.900 11.500z",
   top: "M5 4h14v2H5zm7 4-6 6h4v6h4v-6h4z",
   add: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
+  back: "M20 11H7.800l5.600-5.600L12 4l-8 8 8 8 1.400-1.400L7.800 13H20z",
+  open: "M9 6l-1.400 1.400 4.600 4.600-4.600 4.600L9 18l6-6z",
   close: "m6.400 5 5.600 5.600L17.600 5 19 6.400 13.400 12l5.600 5.600-1.400 1.400-5.600-5.600L6.400 19 5 17.600l5.600-5.600L5 6.400z",
 };
 function setIcon(button, name) {
@@ -55,47 +57,6 @@ const small = (url) => url
   .replace(/=w\d+-h\d+/, "=w96-h96")
   .replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/).*/, "$1mqdefault.jpg");
 
-// Singer names stay on this computer, saved per song.
-const singers = JSON.parse(localStorage.getItem("singers") || "{}");
-let editing = false;
-function singerTag(id) {
-  const tag = document.createElement("button");
-  const paint = () => {
-    tag.textContent = singers[id] || "+ Singer";
-    tag.className = singers[id] ? "singer set" : "singer";
-  };
-  paint();
-  tag.title = "Who's singing?";
-  tag.onclick = () => {
-    editing = true;
-    const input = document.createElement("input");
-    input.className = "singer";
-    input.value = singers[id] || "";
-    input.maxLength = 30;
-    input.setAttribute("aria-label", "Singer name");
-    const finish = (keep) => {
-      if (!editing) return;
-      editing = false;
-      const name = input.value.trim();
-      if (keep) {
-        if (name) singers[id] = name; else delete singers[id];
-        localStorage.setItem("singers", JSON.stringify(singers));
-      }
-      queueKey = ""; // the same song can be queued twice, so repaint every row
-      paint();
-      input.replaceWith(tag);
-    };
-    input.onkeydown = (e) => {
-      if (e.key === "Enter") finish(true);
-      if (e.key === "Escape") finish(false);
-    };
-    input.onblur = () => finish(true);
-    tag.replaceWith(input);
-    input.focus();
-  };
-  return tag;
-}
-
 function row(song, buttons) {
   const li = document.createElement("li");
   const img = document.createElement("img");
@@ -131,6 +92,19 @@ let queueKey = "";
 let sliding = null;
 let dragged = null;
 
+// The playing song stays at the top until someone scrolls away from it.
+let following = true;
+const currentTop = () => document.querySelector("#queue .selected")?.offsetTop ?? 0;
+function toCurrent(behavior = "instant") {
+  $("queue").scrollTo({ top: currentTop(), behavior });
+}
+function checkFollowing() {
+  following = Math.abs($("queue").scrollTop - currentTop()) < 30;
+  $("follow").hidden = following;
+}
+$("queue").onscroll = checkFollowing;
+$("follow").onclick = () => toCurrent("smooth");
+
 function queueRow(song, index, current) {
   const at = { index, id: song.id };
   const li = row(song, [
@@ -141,7 +115,7 @@ function queueRow(song, index, current) {
   const length = document.createElement("span");
   length.className = "length";
   length.textContent = song.length;
-  li.lastChild.before(singerTag(song.id), length);
+  li.lastChild.before(length);
   if (song.selected) li.classList.add("selected");
   else if (index < current) li.classList.add("played");
 
@@ -170,9 +144,8 @@ async function refresh() {
   state = s;
   const current = s.queue.findIndex((q) => q.selected);
   const now = s.queue[current];
-  const singer = now && singers[now.id];
   $("title").textContent = s.title || "Nothing playing";
-  $("artist").textContent = singer ? `${s.artist} · ${singer} is singing` : s.artist;
+  $("artist").textContent = s.artist;
   $("cover").hidden = !now?.cover;
   if (now?.cover && $("cover").src !== small(now.cover)) $("cover").src = small(now.cover);
   $("time").textContent = `${clock(s.time)} / ${clock(s.duration)}`;
@@ -181,15 +154,20 @@ async function refresh() {
   if (sliding !== "seek") { $("seek").max = s.duration || 1; $("seek").value = s.time; }
   if (sliding !== "volume") $("volume").value = s.volume;
 
-  // Only rebuild the list when it changes, and never under a drag or a half-typed name.
+  // Only rebuild the list when it changes, and never under a drag.
   const key = JSON.stringify(s.queue);
-  if (key === queueKey || dragged || editing) return;
+  if (key === queueKey || dragged) return;
   queueKey = key;
   const upcoming = s.queue.slice(current + 1);
   const minutes = Math.round(upcoming.reduce((sum, q) => sum + seconds(q.length), 0) / 60);
   $("left").textContent = upcoming.length ? `${upcoming.length} song${upcoming.length > 1 ? "s" : ""}, ${minutes} min` : "";
+  checkFollowing(); // the scroll event may not have fired yet
+  const wasFollowing = following;
+  const scroll = $("queue").scrollTop;
   if (s.queue.length) $("queue").replaceChildren(...s.queue.map((song, i) => queueRow(song, i, current)));
   else $("queue").replaceChildren(empty("The queue is empty."));
+  if (wasFollowing) toCurrent(); else $("queue").scrollTop = scroll;
+  checkFollowing();
 }
 
 function empty(text) {
@@ -240,32 +218,91 @@ async function add(song, next) {
   refresh();
 }
 
-// Searches only run on Enter, and repeats come from memory instead of YouTube.
-const searched = new Map();
-let searching = false;
-$("search").onsubmit = async (e) => {
-  e.preventDefault();
-  const query = $("q").value.trim();
-  if (!query || searching) return;
-  let results = searched.get(query.toLowerCase());
-  if (!results) {
-    searching = true;
-    $("results").replaceChildren(empty("Searching…"));
-    const res = await send("search", query);
-    searching = false;
-    if (!res.results) return $("results").replaceChildren(empty("Search didn't work. Try again."));
-    // Official songs first: their timing matches lyrics better than videos.
-    const isSong = (s) => Number(s.artist.startsWith("Song"));
-    results = res.results.sort((a, b) => isSong(b) - isSong(a));
-    searched.set(query.toLowerCase(), results);
+async function addAll(list) {
+  if (adding) return;
+  adding = $("addAll").disabled = true;
+  const res = await send("add", { playlist: list.playlist, next: false });
+  adding = $("addAll").disabled = false;
+  if (!res.error) toast(`Added ${res.added} songs from ${list.title}`);
+  refresh();
+}
+
+// YouTube is only asked on Enter or a click, and repeats come from memory.
+const loaded = new Map();
+function load(cmd, arg) {
+  const key = JSON.stringify([cmd, arg]);
+  if (!loaded.has(key)) {
+    loaded.set(key, send(cmd, arg).then((res) => {
+      if (!res.results) loaded.delete(key);
+      return res;
+    }));
   }
-  if (!results.length) return $("results").replaceChildren(empty("Nothing found."));
-  $("results").replaceChildren(...results.map((song) => row(song, [
-    ["top", "Play next", () => add(song, true)],
-    ["add", "Add to end", () => add(song, false)],
-  ])));
+  return loaded.get(key);
+}
+
+let type = "songs";
+let query = "";
+let latest = 0; // a slow answer must not replace a newer one
+
+async function fill(cmd, arg, makeRow) {
+  const turn = ++latest;
+  $("results").replaceChildren(empty("Loading…"));
+  const res = await load(cmd, arg);
+  if (turn !== latest) return null;
+  if (!res.results) $("results").replaceChildren(empty("That didn't work. Try again."));
+  else if (!res.results.length) $("results").replaceChildren(empty("Nothing found."));
+  else $("results").replaceChildren(...res.results.map(makeRow));
   $("results").scrollTop = 0;
+  return res;
+}
+
+const songRow = (song) => row(song, [
+  ["top", "Play next", () => add(song, true)],
+  ["add", "Add to end", () => add(song, false)],
+]);
+
+function linkRow(item) {
+  const open = () => openList(item);
+  const li = row(item, [["open", "See songs", (e) => { e.stopPropagation(); open(); }]]);
+  li.classList.add("link");
+  li.onclick = open;
+  if (type === "artists") li.querySelector(".cover").classList.add("round");
+  return li;
+}
+
+function search() {
+  $("opened").hidden = true;
+  if (!query) return;
+  fill("search", { query, type }, type === "songs" || type === "videos" ? songRow : linkRow);
+}
+
+async function openList(item) {
+  $("opened").hidden = false;
+  $("openedTitle").textContent = item.title;
+  $("addAll").hidden = true;
+  const res = await fill("open", { link: item.link, type }, songRow);
+  if (!res?.results?.length || !res.playlist) return;
+  $("addAll").hidden = false;
+  $("addAll").onclick = () => addAll({ playlist: res.playlist, title: item.title });
+}
+
+setIcon($("back"), "back");
+$("back").onclick = search;
+$("search").onsubmit = (e) => {
+  e.preventDefault();
+  query = $("q").value.trim();
+  search();
 };
+for (const button of document.querySelectorAll("#types button")) {
+  button.onclick = () => {
+    type = button.dataset.type;
+    for (const b of document.querySelectorAll("#types button")) b.setAttribute("aria-pressed", b === button);
+    query = $("q").value.trim();
+    search();
+  };
+}
+
+localStorage.removeItem("singers"); // left over from version 1.1
 
 (async function loop() {
   await refresh();

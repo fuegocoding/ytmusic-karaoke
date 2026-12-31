@@ -33,8 +33,9 @@ To update, replace the folder with the new one and click the reload arrow on the
 
 ## Using Karaoke DJ
 
-- **Search** and add songs to the end of the queue or play them next, with a warning if a song is already queued
-- **Singers**: click **+ Singer** on a song to note who's up. Names stay on your computer
+- **Search** songs, artists, playlists or videos. Open an artist or playlist to pick songs, or press **Add all**
+- **Add** songs to the end of the queue or play them next, with a warning if a song is already queued
+- **Up next** keeps the playing song at the top. Scroll up for earlier songs, and press **Back to current song** to return
 - **Queue**: drag songs to reorder, play now, move to next or remove
 - **Time left**: how many songs are waiting and how long they'll take
 
@@ -48,7 +49,8 @@ To update, replace the folder with the new one and click the reload arrow on the
 ## Requests and privacy
 
 - It only has access to `music.youtube.com`, and works through the tab you already have open
-- It asks YouTube Music for data only when you search or add a song. Repeated searches come from memory
+- It asks YouTube Music for data only when you search, open an artist or playlist, or add songs. Repeats come from memory
+- The once-a-second refresh only reads the tab you have open and sends nothing to YouTube
 - Covers are small versions, loaded only when they're on screen
 - There is no tracking
 

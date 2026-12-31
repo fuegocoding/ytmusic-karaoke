@@ -16,9 +16,30 @@ h1 { margin: 0; font-size: 18px; letter-spacing: -0.3px; white-space: nowrap; }
 }
 
 main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 16px 20px 0; min-height: 0; }
-section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+section { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 h2 { margin: 0 0 8px; font-size: 18px; } h2 small { color: var(--dim); font-size: 13px; font-weight: 400; margin-left: 6px; }
-ul { list-style: none; margin: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #555 transparent; }
+ul { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #555 transparent; }
+
+/* Room under the last song, so whatever is playing can always sit at the top. */
+#queue { position: relative; padding: 0; }
+#queue:not(:has(.empty))::after { content: ""; display: block; height: calc(100% - 60px); }
+#follow { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); box-shadow: 0 4px 16px #000a; }
+
+.pill, #types button {
+  padding: 8px 14px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
+  color: #fff; background: #ffffff1a; border: 0; border-radius: 8px;
+}
+.pill { color: #030303; background: #fff; border-radius: 99px; }
+#types button:hover { background: #ffffff33; }
+#types button[aria-pressed="true"] { color: #030303; background: #fff; }
+.pill:hover { background: #ddd; }
+.pill:disabled { opacity: 0.5; cursor: default; }
+#types { display: flex; gap: 8px; margin-bottom: 10px; }
+#opened { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+#opened[hidden] { display: none; }
+#opened h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+li.link { cursor: pointer; }
+.cover.round { border-radius: 50%; }
 
 /* Off-screen rows are skipped by the browser, so long queues stay smooth. */
 li {
@@ -37,19 +58,12 @@ li.empty:hover { background: none; }
 .info b, .info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .info b { font-weight: 500; font-size: 15px; } .info small { color: var(--dim); margin-top: 3px; }
 .length { color: var(--dim); font-variant-numeric: tabular-nums; }
-.singer {
-  max-width: 110px; padding: 4px 10px; font: inherit; font-size: 12px; color: #fff; cursor: pointer;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: none; border: 1px solid #ffffff40; border-radius: 99px;
-}
-.singer.set { background: var(--red); border-color: var(--red); }
-input.singer { width: 110px; cursor: text; }
 .actions { display: flex; }
-.actions button, footer button {
+.actions button, footer button, #back {
   display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
   background: none; color: #fff; border: 0; border-radius: 50%; cursor: pointer;
 }
-.actions button:hover, footer button:hover { background: #ffffff26; }
+.actions button:hover, footer button:hover, #back:hover { background: #ffffff26; }
 
 footer {
   position: relative; display: grid; grid-template-columns: 1fr minmax(0, 1.4fr) 1fr; align-items: center;

@@ -11,18 +11,29 @@
     <img src="icons/48.png" alt="" width="28" height="28">
     <h1>Karaoke DJ</h1>
     <form id="search">
-      <input id="q" type="search" placeholder="Search songs" aria-label="Search songs" autocomplete="off">
+      <input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off">
     </form>
   </header>
 
   <main>
     <section>
-      <h2>Search results</h2>
-      <ul id="results"><li class="empty">Search for a song and press Enter.</li></ul>
+      <div id="types" role="group" aria-label="Search for">
+        <button data-type="songs" aria-pressed="true">Songs</button>
+        <button data-type="artists" aria-pressed="false">Artists</button>
+        <button data-type="playlists" aria-pressed="false">Playlists</button>
+        <button data-type="videos" aria-pressed="false">Videos</button>
+      </div>
+      <div id="opened" hidden>
+        <button id="back" title="Back to results" aria-label="Back to results"></button>
+        <h2 id="openedTitle"></h2>
+        <button id="addAll" class="pill">Add all</button>
+      </div>
+      <ul id="results"><li class="empty">Type a name and press Enter.</li></ul>
     </section>
-    <section>
+    <section class="queue">
       <h2>Up next <small id="left"></small></h2>
       <ul id="queue"><li class="empty">The queue is empty.</li></ul>
+      <button id="follow" class="pill" hidden>Back to current song</button>
     </section>
   </main>
 
