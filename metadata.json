@@ -1,0 +1,11 @@
+{
+  "id": "karaoke-tv",
+  "title": "Karaoke TV",
+  "description": "Fullscreen karaoke for a TV: big centered syllable-synced lyrics, still blurred album art background, song info in the corner. Built to stay light.",
+  "creators": ["fuegocoding"],
+  "minVersion": "3.2.0.2",
+  "hasShaders": false,
+  "version": "1.0.0",
+  "tags": ["dark", "minimal", "karaoke"],
+  "images": ["preview.png"]
+}

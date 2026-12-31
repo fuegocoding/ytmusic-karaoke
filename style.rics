@@ -1,0 +1,150 @@
+/* Karaoke TV
+   Based on Even Better Lyrics Plus by boidushya and noah.
+   Fullscreen: no album art, big centered lyrics, song info in the corner.
+   Tweak the numbers marked with >>> to taste. */
+
+@font-face {
+  font-family: "Outfit";
+  src: url("https://cdn.jsdelivr.net/fontsource/fonts/outfit:vf@latest/latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --blyrics-font-family: "Outfit", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+@lyrics {
+  /* Still, blurred album art. No motion, no beat sync, no video sampling. */
+  background {
+    brightness: 40%; /* >>> background brightness */
+    audio-reactive: false;
+    framerate: 15;
+    video { enabled: false; audio-reactive: false; }
+    artwork {
+      animation-speed: 0;
+      warp-intensity: 0;
+      blur-passes: 8;
+      saturation: 1.6;
+      transition: 400ms;
+    }
+  }
+
+  panel {
+    hide-credits: true;
+    hide-instrumental-only: true;
+  }
+
+  line {
+    font-family: "Outfit", system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 4rem;
+    font-weight: 700;
+    line-height: 1.15;
+    gap: 0.3em;
+    scale: 1;
+    transition: 150ms ease;
+    color: #ffffff73;
+    focus { opacity: 1 0.6 0.35 0.2; }
+  }
+  line:active { color: #ffffff; scale: 1; }
+
+  /* The syllable sweep is the only per-frame effect. */
+  word {
+    wobble: false;
+    glow { enabled: false; }
+    highlight { feather: 0.08; }
+  }
+
+  backing { font-size: 0.65em; }
+
+  when fullscreen {
+    /* Keeps upcoming lines clear of the song info */
+    panel { fade-top: 8%; fade-bottom: 24%; }
+    line {
+      align: center;
+      font-size: clamp(4rem, 6vw, 20rem); /* >>> lyrics size: change 6vw */
+      text-wrap: balance;
+    }
+    line:rtl { align: center; }
+    singer(v2) { align: center; }
+    singer(secondary) { align: center; }
+    scroll { target: 0.42; } /* >>> 0 = top, 1 = bottom */
+    instrumental { align: center; }
+  }
+}
+
+@media (min-width: 936px) {
+  ytmusic-player-page#player-page[player-fullscreened]:not([blyrics-dfs], [blyrics-karaoke]) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+
+    & .content.ytmusic-player-page {
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    /* Lyrics take the whole screen */
+    & #side-panel#side-panel {
+      position: absolute !important;
+      inset: 0 !important;
+      width: auto !important;
+      max-width: none !important;
+      height: 100% !important;
+      margin: 0 !important;
+      padding: 0 6vw !important;
+      box-sizing: border-box;
+      transform: none !important;
+      background: transparent !important;
+    }
+
+    /* The album art column becomes a small corner label */
+    & #main-panel#main-panel {
+      position: absolute !important;
+      inset: auto auto 4vh 3vw !important; /* >>> corner: top right bottom left */
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: 40vw;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      transition: none !important;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Album art and video: hidden, but the music keeps playing */
+    & #player#player,
+    & .av.ytmusic-player-page {
+      position: absolute !important;
+      width: 160px !important;
+      height: 90px !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      box-shadow: none !important;
+    }
+
+    & #blyrics-fs-column#blyrics-fs-column {
+      width: auto !important;
+      margin: 0;
+      transform: none;
+      text-shadow: 0 1px 8px #0008;
+    }
+    & #blyrics-fs-controls,
+    & .blyrics-fs-info-actions {
+      display: none !important;
+    }
+    & #blyrics-title#blyrics-title { font-size: 1.7vw; } /* >>> song title size */
+    & #blyrics-artist#blyrics-artist { font-size: 1.2vw; opacity: 0.8; }
+  }
+}

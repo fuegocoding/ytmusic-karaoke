@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Karaoke DJ</title><link rel="stylesheet" href="dj.css"></head>
+<body>
+  <header>
+    <div id="now"><strong id="title">Waiting for YouTube Music…</strong><span id="artist"></span></div>
+    <div class="controls">
+      <button id="prev">⏮</button><button id="toggle">⏯</button><button id="next">⏭</button>
+    </div>
+    <div class="sliders">
+      <label><span id="time">0:00</span><input id="seek" type="range" min="0" max="1" value="0"></label>
+      <label>🔊<input id="volume" type="range" min="0" max="100" value="100"></label>
+    </div>
+    <p id="msg"></p>
+  </header>
+  <main>
+    <section>
+      <form id="search"><input id="q" placeholder="Search a song, then Enter" autocomplete="off"></form>
+      <ul id="results"></ul>
+    </section>
+    <section><h2>Queue</h2><ul id="queue"></ul></section>
+  </main>
+  <script src="page.js"></script>
+  <script src="dj.js"></script>
+</body>
+</html>
