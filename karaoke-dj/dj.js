@@ -149,6 +149,8 @@ async function refresh() {
   $("cover").hidden = !now?.cover;
   if (now?.cover && $("cover").src !== small(now.cover)) $("cover").src = small(now.cover);
   $("time").textContent = `${clock(s.time)} / ${clock(s.duration)}`;
+  $("undo").disabled = !s.undo;
+  $("undo").title = s.undo ? `Undo: ${s.undo} (Ctrl+Z)` : "Nothing to undo";
   setIcon($("toggle"), s.playing ? "pause" : "play");
   setIcon($("mute"), s.volume ? "sound" : "muted");
   if (sliding !== "seek") { $("seek").max = s.duration || 1; $("seek").value = s.time; }
@@ -183,6 +185,14 @@ setIcon($("toggle"), "play");
 setIcon($("next"), "next");
 setIcon($("mute"), "sound");
 
+$("undo").onclick = async () => {
+  if ($("undo").disabled) return;
+  $("undo").disabled = true; // until the refresh below, so a double click is one undo
+  const res = await send("undo");
+  if (!res.error) toast(`Undone: ${res.undone}${res.kept ? ". Kept the song that's playing." : ""}`);
+  refresh();
+};
+
 let volumeBefore = 100;
 $("mute").onclick = async () => {
   if (!state) return;
@@ -197,6 +207,10 @@ for (const id of ["seek", "volume"]) {
 
 // Buttons keep their own Space key; typing is never taken as a shortcut.
 document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey && !e.target.matches("input:not([type=range])")) {
+    e.preventDefault();
+    return $("undo").click();
+  }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches("input:not([type=range])")) return;
   const key = e.key.toLowerCase();
   if (key === " " && !e.target.matches("button")) { e.preventDefault(); $("toggle").click(); }

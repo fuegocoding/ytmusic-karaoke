@@ -37,6 +37,7 @@ To update, replace the folder with the new one and click the reload arrow on the
 - **Add** songs to the end of the queue or play them next, with a warning if a song is already queued
 - **Up next** keeps the playing song at the top. Scroll up for earlier songs, and press **Back to current song** to return
 - **Queue**: drag songs to reorder, play now, move to next or remove
+- **Undo** the last adds, removes and moves, up to 30 steps. Undoing **Add all** takes the whole list back out, except a song that's playing. Reloading the YouTube Music tab clears the undo history
 - **Time left**: how many songs are waiting and how long they'll take
 
 | Key | Action |
@@ -45,6 +46,7 @@ To update, replace the folder with the new one and click the reload arrow on the
 | N / P | Next / previous |
 | M | Mute |
 | / | Search |
+| Ctrl+Z | Undo |
 
 ## Requests and privacy
 

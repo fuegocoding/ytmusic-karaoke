@@ -18,6 +18,26 @@ async function ytm(cmd, arg) {
   const items = () => store.getState().queue.items;
   const current = () => items().findIndex((it) => unwrap(it)?.selected);
 
+  // Undo steps live in the tab itself, so they go away when the tab reloads.
+  const undo = (window.karaokeDjUndo ||= []);
+  const remember = (step) => { undo.push(step); if (undo.length > 30) undo.shift(); };
+  const insert = (list, index) => queue.dispatch({
+    type: "ADD_ITEMS",
+    payload: {
+      nextQueueItemId: store.getState().queue.nextQueueItemId,
+      index, items: list, shuffleEnabled: false, shouldAssignIds: true,
+    },
+  });
+  const idAt = (i) => unwrap(items()[i] || {})?.videoId;
+  // The copy of a song closest to where it was last seen, or -1.
+  const find = (id, near) => items().reduce((best, _, i) =>
+    (id && idAt(i) === id && (best < 0 || Math.abs(i - near) < Math.abs(best - near)) ? i : best), -1);
+  // Where a song used to be, judged by its old neighbours. -1 if they're gone too.
+  const oldPlace = (step) => {
+    const before = find(step.before, step.index - 1);
+    return before >= 0 ? before + 1 : find(step.after, step.index);
+  };
+
   if (cmd === "state") {
     const data = player.getVideoData?.() || {};
     return {
@@ -27,6 +47,7 @@ async function ytm(cmd, arg) {
       time: player.getCurrentTime?.() || 0,
       duration: player.getDuration?.() || 0,
       volume: player.getVolume?.() ?? 100,
+      undo: undo.at(-1)?.label || "",
       queue: items().map((it) => {
         const v = unwrap(it);
         return {
@@ -44,15 +65,54 @@ async function ytm(cmd, arg) {
 
   // Queue edits check the video id so a stale click can't hit the wrong song.
   if (["jump", "remove", "bump", "move"].includes(cmd)) {
-    const { index, id, to } = arg;
-    if (unwrap(items()[index] || {})?.videoId !== id) return { error: "Queue changed, try again." };
+    const { index, id } = arg;
+    const item = items()[index];
+    if (idAt(index) !== id) return { error: "Queue changed, try again." };
+    const title = text(unwrap(item).title);
+    const step = { id, index, before: idAt(index - 1), after: idAt(index + 1) };
     if (cmd === "jump") queue.dispatch({ type: "SET_INDEX", payload: index });
-    if (cmd === "remove") queue.dispatch({ type: "REMOVE_ITEM", payload: index });
-    if (cmd === "bump") {
-      const cur = current();
-      queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: index, toIndex: index > cur ? cur + 1 : cur } });
+    if (cmd === "remove") {
+      queue.dispatch({ type: "REMOVE_ITEM", payload: index });
+      remember({ ...step, type: "remove", item, label: `Removed ${title}` });
     }
-    if (cmd === "move") queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: index, toIndex: to } });
+    if (cmd === "bump" || cmd === "move") {
+      const cur = current();
+      const to = cmd === "move" ? arg.to : index > cur ? cur + 1 : cur;
+      if (to !== index) {
+        queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: index, toIndex: to } });
+        remember({ ...step, type: "move", to, label: `Moved ${title}` });
+      }
+    }
+  }
+
+  if (cmd === "undo") {
+    const step = undo.pop();
+    if (!step) return { error: "Nothing to undo." };
+    if (step.type === "add") {
+      // Added songs carry a tag, so other copies of the same song are left alone.
+      let removed = 0;
+      let kept = 0;
+      for (let i = items().length - 1; i >= 0; i--) {
+        const v = unwrap(items()[i]);
+        if (v?.karaokeDjTag !== step.tag) continue;
+        if (v.selected) { kept++; continue; }
+        queue.dispatch({ type: "REMOVE_ITEM", payload: i });
+        removed++;
+      }
+      if (!removed && !kept) return { error: "Those songs aren't in the queue anymore." };
+      return { undone: step.label, kept };
+    }
+    const place = oldPlace(step);
+    const from = step.type === "move" ? find(step.id, step.to) : 0;
+    if (place < 0 || from < 0) return { error: "The queue changed too much to undo that." };
+    if (step.type === "move") {
+      queue.dispatch({ type: "MOVE_ITEM", payload: { fromIndex: from, toIndex: place > from ? place - 1 : place } });
+    } else {
+      const copy = structuredClone(step.item);
+      unwrap(copy).selected = false;
+      insert([copy], place);
+    }
+    return { undone: step.label };
   }
 
   // arg.id is one song, arg.playlist is a whole playlist. Either way it's a single request.
@@ -64,16 +124,10 @@ async function ytm(cmd, arg) {
     });
     const added = (res?.queueDatas || []).map((d) => d.content).filter(Boolean);
     if (!added.length) return { error: "Couldn't add that one." };
-    queue.dispatch({
-      type: "ADD_ITEMS",
-      payload: {
-        nextQueueItemId: store.getState().queue.nextQueueItemId,
-        index: arg.next ? current() + 1 || items().length : items().length,
-        items: added,
-        shuffleEnabled: false,
-        shouldAssignIds: true,
-      },
-    });
+    const tag = `${Date.now()}-${Math.random()}`;
+    for (const item of added) if (unwrap(item)) unwrap(item).karaokeDjTag = tag;
+    insert(added, arg.next ? current() + 1 || items().length : items().length);
+    remember({ type: "add", tag, label: added.length > 1 ? `Added ${added.length} songs` : `Added ${text(unwrap(added[0])?.title)}` });
     return { added: added.length };
   }
 
